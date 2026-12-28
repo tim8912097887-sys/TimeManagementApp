@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Diagnostics;
 using TimeManagement.Api.Common.Responses;
 
@@ -16,6 +17,19 @@ public sealed class GlobalExceptionHandler(
         {
             DomainException ex =>
                 (ex.StatusCode, ex.ErrorCode, ex.Message),
+
+            BadHttpRequestException ex => ex.StatusCode switch
+            {
+                StatusCodes.Status415UnsupportedMediaType =>
+                    (StatusCodes.Status415UnsupportedMediaType, ErrorCodes.UnsupportedMediaType, "不支援的 Content-Type"),
+                StatusCodes.Status413PayloadTooLarge =>
+                    (StatusCodes.Status413PayloadTooLarge, ErrorCodes.ValidationError, "請求內容過大"),
+                _ =>
+                    (ex.StatusCode, ErrorCodes.ValidationError, "請求格式錯誤")
+            },
+
+            JsonException =>
+                (StatusCodes.Status400BadRequest, ErrorCodes.ValidationError, "JSON 格式錯誤"),
 
             _ =>
                 (

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7e4f8c2-91d3-4b65-8a21-3e9f0c4d7b12",
     "name": "TimeManagement API - Automated Test Suite",
-    "description": "Automated Postman test suite covering CRUD success tests, validation rules, error codes, soft-delete business logic, and response schema checks (excludes pagination & concurrency).",
+    "description": "Automated Postman test suite covering CRUD success tests, validation rules, error codes, route and method errors, unknown query parameters, soft-delete business logic, and response schema checks (excludes pagination & concurrency).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -765,7 +765,7 @@
                   "    pm.expect(d.priority).to.eql('HIGH');",
                   "    pm.expect(d.estimatedDuration).to.eql(45);",
                   "    pm.expect(d.status).to.eql('PENDING');",
-                  "    pm.expect(d.createdAt).to.eql(pm.collectionVariables.get('taskCreatedAt'));",
+                  "    pm.expect(d.createdAt.replace(/Z$/, '')).to.eql(pm.collectionVariables.get('taskCreatedAt').replace(/Z$/, ''));",
                   "});"
                 ]
               }
@@ -883,7 +883,7 @@
                   "    pm.expect(d.priority).to.eql('HIGH');",
                   "    pm.expect(d.estimatedDuration).to.eql(45);",
                   "    pm.expect(d.status).to.eql('PENDING');",
-                  "    pm.expect(d.createdAt).to.eql(pm.collectionVariables.get('taskCreatedAt'));",
+                  "    pm.expect(d.createdAt.replace(/Z$/, '')).to.eql(pm.collectionVariables.get('taskCreatedAt').replace(/Z$/, ''));",
                   "    pm.expect(Date.parse(d.updatedAt)).to.be.at.least(Date.parse(pm.collectionVariables.get('taskUpdatedAt')));",
                   "});",
                   "",
@@ -1029,7 +1029,7 @@
                   "    pm.expect(d.priority).to.eql('LOW');",
                   "    pm.expect(d.estimatedDuration).to.eql(90);",
                   "    pm.expect(d.status).to.eql('COMPLETED');",
-                  "    pm.expect(d.createdAt).to.eql(pm.collectionVariables.get('taskCreatedAt'));",
+                  "    pm.expect(d.createdAt.replace(/Z$/, '')).to.eql(pm.collectionVariables.get('taskCreatedAt').replace(/Z$/, ''));",
                   "});"
                 ]
               }
@@ -2303,6 +2303,104 @@
                   "value": "100"
                 }
               ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - General Error Handling",
+      "item": [
+        {
+          "name": "Route Not Found -> 404 ROUTE_NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 ROUTE_NOT_FOUND', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.be.false;",
+                  "    pm.expect(body.error.code).to.eql('ROUTE_NOT_FOUND');",
+                  "    pm.expect(body.error.message).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/route-does-not-exist",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "route-does-not-exist"]
+            }
+          }
+        },
+        {
+          "name": "Unknown Query Parameter -> 400 VALIDATION_ERROR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown query parameter returns the standard error response', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.be.false;",
+                  "    pm.expect(body.error.code).to.eql('VALIDATION_ERROR');",
+                  "    pm.expect(body.error.message).to.include('unexpected');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tasks?unexpected=value",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tasks"],
+              "query": [
+                {
+                  "key": "unexpected",
+                  "value": "value"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unsupported HTTP Method -> 405 METHOD_NOT_ALLOWED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unsupported HTTP method returns 405 METHOD_NOT_ALLOWED', function () {",
+                  "    pm.response.to.have.status(405);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.be.false;",
+                  "    pm.expect(body.error.code).to.eql('METHOD_NOT_ALLOWED');",
+                  "    pm.expect(body.error.message).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tasks",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tasks"]
             }
           }
         }

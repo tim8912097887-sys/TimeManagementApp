@@ -13,6 +13,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.Entity<TaskItem>(entity =>
         {
+            entity.ToTable("tasks", t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_tasks_priority",
+                    "priority IN ('HIGH', 'MEDIUM', 'LOW')");
+
+                t.HasCheckConstraint(
+                    "CK_tasks_status",
+                    "status IN ('PENDING', 'IN_PROGRESS', 'COMPLETED')");
+            });
             entity.ToTable("tasks");
 
             entity.HasKey(e => e.Id);

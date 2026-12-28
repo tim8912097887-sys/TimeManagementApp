@@ -64,7 +64,12 @@ namespace TimeManagement.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("tasks", (string)null);
+                    b.ToTable("tasks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_tasks_priority", "priority IN ('HIGH', 'MEDIUM', 'LOW')");
+
+                            t.HasCheckConstraint("CK_tasks_status", "status IN ('PENDING', 'IN_PROGRESS', 'COMPLETED')");
+                        });
                 });
 #pragma warning restore 612, 618
         }
